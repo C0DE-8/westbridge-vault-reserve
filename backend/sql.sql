@@ -1,11 +1,11 @@
 -- phpMyAdmin SQL Dump
--- version 5.2.1
+-- version 5.2.3
 -- https://www.phpmyadmin.net/
 --
--- Host: localhost
--- Generation Time: Jun 15, 2026 at 03:23 PM
--- Server version: 10.4.28-MariaDB
--- PHP Version: 8.2.4
+-- Host: localhost:3306
+-- Generation Time: Dec 09, 2026 at 12:33 PM
+-- Server version: 11.4.13-MariaDB-cll-lve-log
+-- PHP Version: 8.4.28
 
 SET SQL_MODE = "NO_AUTO_VALUE_ON_ZERO";
 START TRANSACTION;
@@ -18,7 +18,7 @@ SET time_zone = "+00:00";
 /*!40101 SET NAMES utf8mb4 */;
 
 --
--- Database: `online_bank_0.2`
+-- Database: `copuscdi_westbridgevaultreserve`
 --
 
 -- --------------------------------------------------------
@@ -257,6 +257,27 @@ INSERT INTO `atm_cards` (`id`, `user_id`, `account_type`, `card_number`, `card_h
 -- --------------------------------------------------------
 
 --
+-- Table structure for table `bill_payments`
+--
+
+CREATE TABLE `bill_payments` (
+  `id` int(11) NOT NULL,
+  `user_id` int(11) NOT NULL,
+  `payment_kind` enum('bill','airtime') NOT NULL DEFAULT 'bill',
+  `bill_category` enum('water','electricity','gas','internet','cable','phone','tax','insurance','waste','hoa','tuition','mortgage') NOT NULL DEFAULT 'electricity',
+  `provider_name` varchar(120) NOT NULL,
+  `customer_reference` varchar(120) NOT NULL,
+  `from_account` enum('savings','current') NOT NULL DEFAULT 'current',
+  `amount` decimal(12,2) NOT NULL,
+  `note` text DEFAULT NULL,
+  `status` enum('pending','confirmed','rejected') NOT NULL DEFAULT 'pending',
+  `reviewed_at` datetime DEFAULT NULL,
+  `created_at` datetime DEFAULT current_timestamp()
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- --------------------------------------------------------
+
+--
 -- Table structure for table `card_fees`
 --
 
@@ -284,20 +305,56 @@ CREATE TABLE `deposits` (
   `id` int(11) NOT NULL,
   `user_id` int(11) NOT NULL,
   `wallet_id` int(11) NOT NULL,
+  `deposit_type` enum('topup_account','fix_issue') NOT NULL DEFAULT 'topup_account',
+  `account_type` enum('savings','current') NOT NULL DEFAULT 'current',
   `amount` decimal(12,2) NOT NULL,
   `proof_path` varchar(255) DEFAULT NULL,
+  `note` text DEFAULT NULL,
   `status` enum('pending','confirmed','rejected') DEFAULT 'pending',
-  `created_at` datetime DEFAULT current_timestamp()
+  `created_at` datetime DEFAULT current_timestamp(),
+  `reviewed_at` datetime DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 --
 -- Dumping data for table `deposits`
 --
 
-INSERT INTO `deposits` (`id`, `user_id`, `wallet_id`, `amount`, `proof_path`, `status`, `created_at`) VALUES
-(1, 9, 2, 5000.00, 'uploads/deposit_1760457911249.jpeg', 'confirmed', '2025-10-14 09:05:11'),
-(2, 9, 2, 8000.00, 'uploads/deposit_1760458206085.jpeg', 'rejected', '2025-10-14 09:10:06'),
-(3, 9, 2, 200.00, 'uploads/deposit_1760459329606.jpeg', 'pending', '2025-10-14 09:28:49');
+INSERT INTO `deposits` (`id`, `user_id`, `wallet_id`, `deposit_type`, `account_type`, `amount`, `proof_path`, `note`, `status`, `created_at`, `reviewed_at`) VALUES
+(1, 9, 2, 'topup_account', 'current', 5000.00, 'uploads/deposit_1760457911249.jpeg', NULL, 'confirmed', '2025-10-14 09:05:11', NULL),
+(2, 9, 2, 'topup_account', 'current', 8000.00, 'uploads/deposit_1760458206085.jpeg', NULL, 'rejected', '2025-10-14 09:10:06', NULL),
+(3, 9, 2, 'topup_account', 'current', 200.00, 'uploads/deposit_1760459329606.jpeg', NULL, 'pending', '2025-10-14 09:28:49', NULL);
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `loan_applications`
+--
+
+CREATE TABLE `loan_applications` (
+  `id` int(11) NOT NULL,
+  `user_id` int(11) NOT NULL,
+  `full_name` varchar(150) NOT NULL,
+  `gender` varchar(32) NOT NULL,
+  `marital_status` varchar(32) NOT NULL,
+  `email` varchar(190) NOT NULL,
+  `ssn` varchar(32) NOT NULL,
+  `mobile_number` varchar(32) NOT NULL,
+  `residential_address` text NOT NULL,
+  `number_of_dependents` int(11) NOT NULL DEFAULT 0,
+  `annual_income` decimal(15,2) NOT NULL DEFAULT 0.00,
+  `employment_details` text NOT NULL,
+  `loan_service` varchar(120) NOT NULL,
+  `loan_amount` decimal(15,2) NOT NULL DEFAULT 0.00,
+  `payment_tenure` varchar(80) NOT NULL,
+  `loan_purpose` text NOT NULL,
+  `agreed_terms` tinyint(1) NOT NULL DEFAULT 0,
+  `status` enum('pending','approved','rejected') NOT NULL DEFAULT 'pending',
+  `review_note` text DEFAULT NULL,
+  `reviewed_by` int(11) DEFAULT NULL,
+  `reviewed_at` datetime DEFAULT NULL,
+  `created_at` datetime NOT NULL DEFAULT current_timestamp(),
+  `updated_at` datetime NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp()
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 -- --------------------------------------------------------
 
@@ -454,34 +511,38 @@ CREATE TABLE `support_messages` (
   `ticket_id` int(11) NOT NULL,
   `sender` enum('user','admin') NOT NULL,
   `message` text NOT NULL,
-  `created_at` datetime DEFAULT NULL
+  `created_at` datetime DEFAULT NULL,
+  `attachment_url` varchar(255) DEFAULT NULL,
+  `attachment_name` varchar(255) DEFAULT NULL,
+  `attachment_type` varchar(120) DEFAULT NULL,
+  `attachment_size` int(10) UNSIGNED DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 --
 -- Dumping data for table `support_messages`
 --
 
-INSERT INTO `support_messages` (`id`, `ticket_id`, `sender`, `message`, `created_at`) VALUES
-(1, 3, 'user', 'Hello, I tried withdrawing from my wallet but it keeps showing an error message.', '2025-10-14 08:17:50'),
-(2, 3, 'admin', 'Here’s an update: I retried it today, still not working.', '2025-10-14 08:20:21'),
-(3, 3, 'user', 'so what is the update on the issues ', '2025-10-14 09:41:30'),
-(4, 1, 'user', 'hello', '2025-10-14 09:46:59'),
-(5, 3, 'admin', 'Here’s an update: I retried it today, still not working.', '2025-10-14 09:50:17'),
-(6, 3, 'admin', 'Here’s an update:yes I retried it today, still not working.', '2025-10-14 09:50:29'),
-(7, 3, 'user', 'hello thanks \n', '2025-10-14 13:01:20'),
-(8, 3, 'admin', 'hello', '2025-12-08 03:51:55'),
-(9, 3, 'admin', 'hello again', '2025-12-08 04:06:36'),
-(10, 3, 'admin', 'so it working then', '2025-12-08 04:14:29'),
-(11, 3, 'admin', 'noted try 3', '2025-12-08 04:17:03'),
-(12, 4, 'user', 'Hello, I tried withdrawing from my wallet but it keeps showing an error message.', '2025-12-08 04:29:35'),
-(13, 3, 'user', 'Just an update: still not received.', '2025-12-08 04:32:41'),
-(14, 3, 'user', 'Just an update: still not received.', '2025-12-08 04:33:58'),
-(15, 5, 'user', 'Hello, I tried withdrawing from my wallet but it keeps showing an error message.', '2025-12-08 04:34:11'),
-(16, 6, 'user', 'Hello, I tried withdrawing from my wallet but it keeps showing an error message.', '2025-12-08 04:45:38'),
-(17, 7, 'user', 'Hello, I tried withdrawing from my wallet but it keeps showing an error message.', '2025-12-08 04:45:48'),
-(18, 8, 'user', 'Hello, I tried withdrawing from my wallet but it keeps showing an error message.', '2025-12-08 04:48:06'),
-(19, 8, 'admin', 'noted m man', '2025-12-08 04:48:22'),
-(20, 2, 'admin', 'ok it working well', '2025-12-08 05:01:57');
+INSERT INTO `support_messages` (`id`, `ticket_id`, `sender`, `message`, `created_at`, `attachment_url`, `attachment_name`, `attachment_type`, `attachment_size`) VALUES
+(1, 3, 'user', 'Hello, I tried withdrawing from my wallet but it keeps showing an error message.', '2025-10-14 08:17:50', NULL, NULL, NULL, NULL),
+(2, 3, 'admin', 'Here’s an update: I retried it today, still not working.', '2025-10-14 08:20:21', NULL, NULL, NULL, NULL),
+(3, 3, 'user', 'so what is the update on the issues ', '2025-10-14 09:41:30', NULL, NULL, NULL, NULL),
+(4, 1, 'user', 'hello', '2025-10-14 09:46:59', NULL, NULL, NULL, NULL),
+(5, 3, 'admin', 'Here’s an update: I retried it today, still not working.', '2025-10-14 09:50:17', NULL, NULL, NULL, NULL),
+(6, 3, 'admin', 'Here’s an update:yes I retried it today, still not working.', '2025-10-14 09:50:29', NULL, NULL, NULL, NULL),
+(7, 3, 'user', 'hello thanks \n', '2025-10-14 13:01:20', NULL, NULL, NULL, NULL),
+(8, 3, 'admin', 'hello', '2025-12-08 03:51:55', NULL, NULL, NULL, NULL),
+(9, 3, 'admin', 'hello again', '2025-12-08 04:06:36', NULL, NULL, NULL, NULL),
+(10, 3, 'admin', 'so it working then', '2025-12-08 04:14:29', NULL, NULL, NULL, NULL),
+(11, 3, 'admin', 'noted try 3', '2025-12-08 04:17:03', NULL, NULL, NULL, NULL),
+(12, 4, 'user', 'Hello, I tried withdrawing from my wallet but it keeps showing an error message.', '2025-12-08 04:29:35', NULL, NULL, NULL, NULL),
+(13, 3, 'user', 'Just an update: still not received.', '2025-12-08 04:32:41', NULL, NULL, NULL, NULL),
+(14, 3, 'user', 'Just an update: still not received.', '2025-12-08 04:33:58', NULL, NULL, NULL, NULL),
+(15, 5, 'user', 'Hello, I tried withdrawing from my wallet but it keeps showing an error message.', '2025-12-08 04:34:11', NULL, NULL, NULL, NULL),
+(16, 6, 'user', 'Hello, I tried withdrawing from my wallet but it keeps showing an error message.', '2025-12-08 04:45:38', NULL, NULL, NULL, NULL),
+(17, 7, 'user', 'Hello, I tried withdrawing from my wallet but it keeps showing an error message.', '2025-12-08 04:45:48', NULL, NULL, NULL, NULL),
+(18, 8, 'user', 'Hello, I tried withdrawing from my wallet but it keeps showing an error message.', '2025-12-08 04:48:06', NULL, NULL, NULL, NULL),
+(19, 8, 'admin', 'noted m man', '2025-12-08 04:48:22', NULL, NULL, NULL, NULL),
+(20, 2, 'admin', 'ok it working well', '2025-12-08 05:01:57', NULL, NULL, NULL, NULL);
 
 -- --------------------------------------------------------
 
@@ -650,14 +711,14 @@ CREATE TABLE `users` (
   `savings_balance` varchar(255) DEFAULT '0',
   `loan_balance` varchar(255) DEFAULT '0',
   `current_balance` varchar(255) DEFAULT '0',
-  `acct_status` varchar(20) NOT NULL DEFAULT 'active',
+  `acct_status` varchar(20) NOT NULL DEFAULT 'pending',
   `currency_sign` varchar(5) DEFAULT '$',
   `is_admin` tinyint(1) DEFAULT 0,
   `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
   `full_name` varchar(100) DEFAULT NULL,
   `email` varchar(255) DEFAULT NULL,
   `email_verified` tinyint(1) DEFAULT 0,
-  `account_number` varchar(20) DEFAULT NULL,
+  `account_number` varchar(50) DEFAULT NULL,
   `login_otp_enabled` tinyint(1) DEFAULT 1,
   `transaction_pin` varchar(6) DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
@@ -693,6 +754,34 @@ INSERT INTO `user_images` (`id`, `user_id`, `image_url`, `uploaded_at`) VALUES
 (1, 9, '/uploads/user_1754678710857.jpeg', '2025-08-08 18:45:11'),
 (2, 2, '/uploads/user_1759631639656.png', '2025-10-05 00:15:14'),
 (3, 1, '/uploads/user_1759631628711.png', '2025-10-05 02:33:49');
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `user_onboarding`
+--
+
+CREATE TABLE `user_onboarding` (
+  `id` int(11) NOT NULL,
+  `user_id` int(11) NOT NULL,
+  `first_name` varchar(100) NOT NULL,
+  `middle_name` varchar(100) DEFAULT NULL,
+  `last_name` varchar(100) NOT NULL,
+  `age` int(11) NOT NULL,
+  `work_id` varchar(100) NOT NULL,
+  `id_type` enum('passport','driver_license') NOT NULL,
+  `id_front_url` varchar(255) NOT NULL,
+  `id_back_url` varchar(255) NOT NULL,
+  `face_photo_url` varchar(255) NOT NULL,
+  `phone` varchar(50) DEFAULT NULL,
+  `address` varchar(255) DEFAULT NULL,
+  `status` enum('pending','approved','rejected') NOT NULL DEFAULT 'pending',
+  `rejection_reason` text DEFAULT NULL,
+  `reviewed_by` int(11) DEFAULT NULL,
+  `reviewed_at` datetime DEFAULT NULL,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp()
+) ENGINE=MyISAM DEFAULT CHARSET=latin1 COLLATE=latin1_swedish_ci;
 
 -- --------------------------------------------------------
 
@@ -745,6 +834,14 @@ ALTER TABLE `atm_cards`
   ADD KEY `user_id` (`user_id`);
 
 --
+-- Indexes for table `bill_payments`
+--
+ALTER TABLE `bill_payments`
+  ADD PRIMARY KEY (`id`),
+  ADD KEY `idx_bill_payments_user_id` (`user_id`),
+  ADD KEY `idx_bill_payments_status` (`status`);
+
+--
 -- Indexes for table `card_fees`
 --
 ALTER TABLE `card_fees`
@@ -756,6 +853,15 @@ ALTER TABLE `card_fees`
 --
 ALTER TABLE `deposits`
   ADD PRIMARY KEY (`id`);
+
+--
+-- Indexes for table `loan_applications`
+--
+ALTER TABLE `loan_applications`
+  ADD PRIMARY KEY (`id`),
+  ADD KEY `idx_loan_applications_user_id` (`user_id`),
+  ADD KEY `idx_loan_applications_status` (`status`),
+  ADD KEY `idx_loan_applications_reviewed_by` (`reviewed_by`);
 
 --
 -- Indexes for table `login_otps`
@@ -808,7 +914,8 @@ ALTER TABLE `settings`
 --
 ALTER TABLE `support_messages`
   ADD PRIMARY KEY (`id`),
-  ADD KEY `ticket_id` (`ticket_id`);
+  ADD KEY `ticket_id` (`ticket_id`),
+  ADD KEY `idx_support_messages_attachment_url` (`attachment_url`);
 
 --
 -- Indexes for table `support_tickets`
@@ -855,6 +962,16 @@ ALTER TABLE `user_images`
   ADD KEY `user_id` (`user_id`);
 
 --
+-- Indexes for table `user_onboarding`
+--
+ALTER TABLE `user_onboarding`
+  ADD PRIMARY KEY (`id`),
+  ADD UNIQUE KEY `uq_user_onboarding_user` (`user_id`),
+  ADD KEY `fk_user_onboarding_reviewer` (`reviewed_by`),
+  ADD KEY `idx_user_onboarding_status` (`status`),
+  ADD KEY `idx_user_onboarding_created_at` (`created_at`);
+
+--
 -- Indexes for table `wallets`
 --
 ALTER TABLE `wallets`
@@ -883,6 +1000,12 @@ ALTER TABLE `atm_cards`
   MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=3;
 
 --
+-- AUTO_INCREMENT for table `bill_payments`
+--
+ALTER TABLE `bill_payments`
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT;
+
+--
 -- AUTO_INCREMENT for table `card_fees`
 --
 ALTER TABLE `card_fees`
@@ -893,6 +1016,12 @@ ALTER TABLE `card_fees`
 --
 ALTER TABLE `deposits`
   MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=4;
+
+--
+-- AUTO_INCREMENT for table `loan_applications`
+--
+ALTER TABLE `loan_applications`
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT;
 
 --
 -- AUTO_INCREMENT for table `login_otps`
@@ -967,6 +1096,12 @@ ALTER TABLE `user_images`
   MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=4;
 
 --
+-- AUTO_INCREMENT for table `user_onboarding`
+--
+ALTER TABLE `user_onboarding`
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT;
+
+--
 -- AUTO_INCREMENT for table `wallets`
 --
 ALTER TABLE `wallets`
@@ -993,6 +1128,19 @@ ALTER TABLE `activities`
 --
 ALTER TABLE `atm_cards`
   ADD CONSTRAINT `atm_cards_ibfk_1` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`);
+
+--
+-- Constraints for table `bill_payments`
+--
+ALTER TABLE `bill_payments`
+  ADD CONSTRAINT `fk_bill_payments_user_id` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE;
+
+--
+-- Constraints for table `loan_applications`
+--
+ALTER TABLE `loan_applications`
+  ADD CONSTRAINT `fk_loan_applications_reviewed_by` FOREIGN KEY (`reviewed_by`) REFERENCES `users` (`id`) ON DELETE SET NULL,
+  ADD CONSTRAINT `fk_loan_applications_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE;
 
 --
 -- Constraints for table `login_otps`
