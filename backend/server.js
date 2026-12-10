@@ -35,5 +35,30 @@ app.get('/', (req, res) => {
   res.send('Backend Running âœ…');
 });
 
+app.get('/api/health/db', (req, res) => {
+  db.getConnection((err, connection) => {
+    if (err) {
+      return res.status(503).json({
+        ok: false,
+        error: 'Database unavailable',
+        code: err.code || null
+      });
+    }
+
+    connection.ping((pingErr) => {
+      connection.release();
+      if (pingErr) {
+        return res.status(503).json({
+          ok: false,
+          error: 'Database ping failed',
+          code: pingErr.code || null
+        });
+      }
+
+      res.json({ ok: true });
+    });
+  });
+});
+
 const PORT = process.env.PORT || 5000;
 app.listen(PORT, () => console.log(`ðŸš€ Server running on port http://localhost:${PORT}`));
