@@ -28,7 +28,7 @@ import { useTheme } from "../../context/ThemeContext";
 import { useNavigate } from "react-router-dom";
 import { resolveAsset } from "../../utils/assets";
 
-const BRAND_LOGO = "/style-two/temp/custom/img/logo.png";
+const BRAND_LOGO = "/westbridge-assets/images/westbridge-wg.png";
 const DEFAULT_BANK_NAME = "West Bridge Vault Reserve";
 
 export default function Dashboard() {

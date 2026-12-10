@@ -1,6 +1,6 @@
 import styles from "./LogoPreloader.module.css";
 
-const DEFAULT_LOGO = "/style-two/temp/custom/img/logo.png";
+const DEFAULT_LOGO = "/westbridge-assets/images/westbridge-wg.png";
 
 export default function LogoPreloader({ label = "Loading", compact = false, overlay = false, fullPage = false }) {
   return (
