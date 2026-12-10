@@ -1019,6 +1019,8 @@
 
 .adminConfirmModal {
   width: min(520px, 100%);
+  min-width: 0;
+  box-sizing: border-box;
 }
 
 .adminModalHeader {
@@ -1823,6 +1825,35 @@
 @media (max-width: 700px) {
   .main {
     padding: 80px 14px 18px;
+  }
+
+  .adminModalOverlay {
+    padding: 12px;
+    overflow-y: auto;
+    place-items: center;
+  }
+
+  .adminConfirmModal {
+    width: 100%;
+    max-width: 520px;
+    max-height: calc(100dvh - 24px);
+    padding: 18px;
+    border-radius: 20px;
+    overflow-wrap: anywhere;
+  }
+
+  .adminConfirmMeta {
+    min-width: 0;
+  }
+
+  .adminConfirmModal .formActions {
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .adminConfirmModal .formActions > button {
+    flex: 1 1 120px;
+    min-width: 0;
   }
 
   .header,

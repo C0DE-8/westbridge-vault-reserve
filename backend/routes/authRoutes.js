@@ -247,7 +247,8 @@ router.post('/resend-otp', (req, res) => {
 
 // User Login auth/login
 router.post('/login', async (req, res) => {
-  const { identifier, password } = req.body;
+  const identifier = String(req.body?.identifier || '').trim();
+  const password = req.body?.password;
 
   if (!identifier || !password) {
     return res.status(400).json({ error: 'Email/Account Number and password are required' });
@@ -257,7 +258,10 @@ router.post('/login', async (req, res) => {
     'SELECT * FROM users WHERE email = ? OR account_number = ?',
     [identifier, identifier],
     async (err, results) => {
-      if (err) return res.status(500).json({ error: 'Database error' });
+      if (err) {
+        console.error('DB ERROR [/auth/login]:', err);
+        return res.status(500).json({ error: 'Database error' });
+      }
       if (results.length === 0) return res.status(401).json({ error: 'Invalid credentials' });
 
       const user = results[0];
@@ -277,7 +281,13 @@ router.post('/login', async (req, res) => {
         return res.status(403).json({ error: 'Email not verified' });
       }
 
-      const passwordMatch = await bcrypt.compare(password, user.password);
+      let passwordMatch = false;
+      try {
+        passwordMatch = await bcrypt.compare(String(password), user.password || '');
+      } catch (compareError) {
+        console.error('Password comparison failed [/auth/login]:', compareError);
+        return res.status(500).json({ error: 'Login could not be completed' });
+      }
       if (!passwordMatch) {
         logActivity(user.id, 'login_failed', 'Incorrect password');
         return res.status(401).json({ error: 'Invalid credentials' });
@@ -322,9 +332,11 @@ router.post('/login', async (req, res) => {
         );
       } else {
         // No OTP required
-        const token = jwt.sign({ id: user.id, is_admin: user.is_admin }, process.env.JWT_SECRET, {
-          expiresIn: '7h'
-        });
+        if (!process.env.JWT_SECRET) {
+          console.error('JWT_SECRET is not configured; login token cannot be issued');
+          return res.status(500).json({ error: 'Login is temporarily unavailable' });
+        }
+        const token = jwt.sign({ id: user.id, is_admin: user.is_admin }, process.env.JWT_SECRET, { expiresIn: '7h' });
 
         logActivity(user.id, 'login', 'Login successful (OTP not required)');
         return res.json({

@@ -1107,7 +1107,7 @@ router.get('/users/:id', authenticateToken, checkAdmin, (req, res) => {
       u.email_verified,
       u.login_otp_enabled,
       u.currency_sign,
-      IFNULL(i.image_url, '') AS profile_image_url,
+      IFNULL((SELECT image_url FROM user_images WHERE user_id = u.id ORDER BY id DESC LIMIT 1), '') AS profile_image_url,
       a.c_account_number,
       a.s_account_number,
       a.routing_name,
@@ -1115,7 +1115,6 @@ router.get('/users/:id', authenticateToken, checkAdmin, (req, res) => {
       a.routing_type,
       a.routing_assigned_at
     FROM users u
-    LEFT JOIN user_images i ON u.id = i.user_id
     LEFT JOIN accounts a ON u.id = a.user_id
     WHERE u.id = ?
     LIMIT 1
