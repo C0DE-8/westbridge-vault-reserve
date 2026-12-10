@@ -580,13 +580,13 @@ export default function Login() {
             )}
 
             <h1>{pageTitle}</h1>
-            <p className={styles.subtitle}>
-              {mode === "login"
-                ? isAdminAuth
-                  ? "Sign in to access the West Bridge Vault Reserve admin console and manage customer approvals, support, and platform operations."
-                  : "Sign in to access your West Bridge Vault Reserve dashboard, manage transactions, monitor accounts, and stay in control securely."
-                : "Submit your banking profile and identification documents for admin review before account numbers are issued."}
-            </p>
+            {!isAdminAuth && (
+              <p className={styles.subtitle}>
+                {mode === "login"
+                  ? "Sign in to access your West Bridge Vault Reserve dashboard, manage transactions, monitor accounts, and stay in control securely."
+                  : "Submit your banking profile and identification documents for admin review before account numbers are issued."}
+              </p>
+            )}
 
             {mode === "login" ? (
               <form className={styles.form} onSubmit={handleSubmit}>
